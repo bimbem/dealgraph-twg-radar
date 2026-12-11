@@ -1,0 +1,136 @@
+modules:
+  jira:globalPage:
+    - key: dealgraph-revenue-radar
+      resource: main-ui-kit/entry
+      resolver:
+        function: dg-global-resolver
+      render: native
+      title: DealGraph Revenue Radar
+  jira:issuePanel:
+    - key: dealgraph-issue-impact
+      resource: main-ui-kit/entry-2
+      resolver:
+        function: dg-panel-resolver
+      render: native
+      title: DealGraph Customer ARR Impact
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  graph:connector:
+    - key: dealgraph-connector
+      name: DealGraph Revenue Connector
+      icons:
+        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      objectTypes:
+        - atlassian:customer-org
+        - atlassian:deal
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: true
+      datasource:
+        onConnectionChange:
+          function: fn-conn-change
+  rovo:skill:
+    - key: dealgraph-revops-skill
+      source:
+        dir: skills/dealgraph-revops-radar
+      dependencies:
+        tools:
+          - query-arr-at-risk
+          - sync-deal-to-graph
+          - get-issue-revenue-impact
+  action:
+    - key: query-arr-at-risk
+      name: Query Portfolio ARR at Risk
+      function: fn-query-arr
+      actionVerb: GET
+      description: Queries Teamwork Graph customer deals and linked Jira SLA blockers to calculate total ARR at risk and ranked churn-critical renewals.
+    - key: sync-deal-to-graph
+      name: Sync Customer Deal to Teamwork Graph
+      function: fn-sync-deal
+      actionVerb: CREATE
+      description: Ingests or updates atlassian:customer-org and atlassian:deal renewal nodes in Teamwork Graph and links optional Jira escalation issues.
+      inputs:
+        customerName:
+          title: Customer Organization Name
+          type: string
+          required: true
+          description: Enterprise customer organization name (for example, FinServe Global).
+        dealName:
+          title: Deal Title
+          type: string
+          description: Contract renewal or expansion title.
+        arrUsd:
+          title: Annual Recurring Revenue (USD)
+          type: number
+          description: Annual contract value in USD.
+        renewalDate:
+          title: Renewal Date (YYYY-MM-DD)
+          type: string
+          description: Target contract renewal date in ISO YYYY-MM-DD format.
+        issueKey:
+          title: Linked Jira Issue Key
+          type: string
+          description: Optional Jira escalation ticket key blocking this renewal.
+    - key: get-issue-revenue-impact
+      name: Get Jira Issue Revenue Impact
+      function: fn-issue-arr
+      actionVerb: GET
+      description: Returns all Teamwork Graph customer deals and total ARR exposed by a specific Jira issue key.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Exact Jira issue key to evaluate for commercial ARR exposure.
+  function:
+    - key: dg-global-resolver
+      handler: jira-global-page.handler
+    - key: dg-panel-resolver
+      handler: jira-issue-panel.handler
+    - key: fn-conn-change
+      handler: actions/dealGraphActions.onGraphConnectionChange
+    - key: fn-query-arr
+      handler: actions/dealGraphActions.queryArrAtRiskAction
+    - key: fn-sync-deal
+      handler: actions/dealGraphActions.syncDealToGraphAction
+    - key: fn-issue-arr
+      handler: actions/dealGraphActions.getIssueRevenueImpactAction
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit
+    entry:
+      entry: jira-global-page.jsx
+      entry-2: jira-issue-panel.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:page:confluence
+    - read:confluence-content.summary
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+    - write:deal-info:jira
+    - read:deal-info:jira
+    - read:graph:deal:external
+    - read:graph:customer-org:external
+    - read:graph:issue:jira
+    - read:graph:project:jira
+    - read:graph:team:atlassian
+    - storage:app
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: dealgrph
+    description: Teamwork Graph customer renewal, ARR-at-risk, and Jira SLA blocker radar for RevOps and CS.
+    keywords:
+      - revops
+      - teamwork-graph
+      - customer-success
+      - arr
+  id: ari:cloud:ecosystem::app/49539630-aa43-43a5-b743-74804bc5f3a9
