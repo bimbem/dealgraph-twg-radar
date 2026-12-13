@@ -24,7 +24,7 @@ import ForgeReconciler, {
   Text,
   Textfield,
 } from '@forge/react';
-import { invoke } from '@forge/bridge';
+import { invoke, router } from '@forge/bridge';
 
 function tierLozenge(tier) {
   if (tier === 'CHURN_CRITICAL') return 'removed';
@@ -171,7 +171,18 @@ const DealGraphGlobalPage = () => {
         key: 'blockers',
         content:
           d.openBlockers.length > 0 ? (
-            <Text>{d.openBlockers.map((b) => `${b.key} (${b.priority})`).join(', ')}</Text>
+            <Inline space="space.075" shouldWrap>
+              {d.openBlockers.map((b) => (
+                <Button
+                  key={b.key}
+                  appearance="link"
+                  spacing="none"
+                  onClick={() => router.open(`/browse/${b.key}`)}
+                >
+                  {`${b.key} (${b.priority})`}
+                </Button>
+              ))}
+            </Inline>
           ) : (
             <Lozenge appearance="success">0 Blockers</Lozenge>
           ),

@@ -1,7 +1,6 @@
 {
   "name": "dealgraph-twg-radar",
   "version": "1.0.0",
-  "type": "module",
   "description": "DealGraph — Teamwork Graph Customer Renewal, ARR-at-Risk & SLA Blocker Radar for RevOps, CS & Finance Teams",
   "license": "MIT",
   "scripts": {

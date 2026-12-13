@@ -269,7 +269,7 @@ export async function getPortfolioRadarLive() {
     await Promise.all([
       kvs.get(DEALS_STORE_KEY),
       searchJiraIssues(
-        'ORDER BY updated DESC',
+        'created >= -3650d ORDER BY updated DESC',
         ['summary', 'status', 'priority', 'labels', 'assignee', 'updated'],
         35
       ),
@@ -280,6 +280,33 @@ export async function getPortfolioRadarLive() {
 
   const storedDeals = Array.isArray(storedDealsRaw) ? storedDealsRaw : [];
   const issuesByKey = new Map(recentIssues.map((i) => [i.key, i]));
+
+  // Directly fetch any explicitly linked issue keys missing from recent JQL index
+  const missingLinkedKeys = [];
+  for (const deal of storedDeals) {
+    for (const key of deal.linkedIssueKeys || []) {
+      if (key && !issuesByKey.has(key)) missingLinkedKeys.push(key);
+    }
+  }
+  if (missingLinkedKeys.length > 0) {
+    const uniqueMissing = Array.from(new Set(missingLinkedKeys)).slice(0, 15);
+    const fetchedMissing = await Promise.all(
+      uniqueMissing.map(async (k) => {
+        try {
+          const res = await callJira(
+            route`/rest/api/3/issue/${k}?fields=summary,status,priority,labels,assignee,updated`,
+            { headers: { Accept: 'application/json' } }
+          );
+          return res.ok ? res.json() : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    for (const iss of fetchedMissing) {
+      if (iss?.key) issuesByKey.set(iss.key, iss);
+    }
+  }
 
   const evaluatedDeals = storedDeals.map((deal) => {
     const matchedMap = new Map();
