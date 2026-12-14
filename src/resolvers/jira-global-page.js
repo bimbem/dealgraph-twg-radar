@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import {
   getPortfolioRadarLive,
   seedEnterpriseRevenuePortfolio,
+  updateDealStageLive,
   upsertCustomerDealLive,
 } from '../services/teamworkGraphService.js';
 
@@ -22,6 +23,12 @@ resolver.define('upsertDeal', async (req) => {
     slaTier: payload.slaTier || 'Platinum SLA',
     linkedIssueKeys: payload.linkedIssueKey ? [payload.linkedIssueKey] : [],
   });
+  return getPortfolioRadarLive();
+});
+
+resolver.define('updateDealStage', async (req) => {
+  const { dealSlug, stage } = req?.payload || {};
+  await updateDealStageLive(dealSlug, stage);
   return getPortfolioRadarLive();
 });
 

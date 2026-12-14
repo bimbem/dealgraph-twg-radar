@@ -181,6 +181,7 @@ export async function upsertCustomerDealLive({
   segment = 'Enterprise',
   csmOwner = 'Sarah Jenkins (VP CS)',
   linkedIssueKeys = [],
+  replaceLinkedIssues = false,
 }) {
   const cleanName = String(customerName || '').trim();
   if (!cleanName) {
@@ -190,13 +191,16 @@ export async function upsertCustomerDealLive({
   const currentDeals = (await kvs.get(DEALS_STORE_KEY)) || [];
   const existing = currentDeals.find((d) => d.slug === slug);
 
+  const incomingKeys = Array.isArray(linkedIssueKeys)
+    ? linkedIssueKeys.map((k) => String(k).trim().toUpperCase()).filter(Boolean)
+    : [];
+
   const mergedKeys = Array.from(
-    new Set([
-      ...(existing?.linkedIssueKeys || []),
-      ...(Array.isArray(linkedIssueKeys)
-        ? linkedIssueKeys.map((k) => String(k).trim().toUpperCase()).filter(Boolean)
-        : []),
-    ])
+    new Set(
+      replaceLinkedIssues
+        ? incomingKeys
+        : [...(existing?.linkedIssueKeys || []), ...incomingKeys]
+    )
   );
 
   const dealRecord = {
@@ -233,6 +237,20 @@ export async function upsertCustomerDealLive({
 /**
  * Links an existing customer deal (by slug) to a specific Jira issue key.
  */
+export async function updateDealStageLive(dealSlug, newStage) {
+  const currentDeals = (await kvs.get(DEALS_STORE_KEY)) || [];
+  const target = currentDeals.find((d) => d.slug === dealSlug || d.id === dealSlug);
+  if (!target) {
+    throw new Error(`Deal "${dealSlug}" not found.`);
+  }
+  return upsertCustomerDealLive({
+    ...target,
+    stage: newStage,
+    replaceLinkedIssues: true,
+    linkedIssueKeys: target.linkedIssueKeys || [],
+  });
+}
+
 export async function linkDealToIssueLive(dealSlug, issueKey) {
   const cleanIssue = String(issueKey || '').trim().toUpperCase();
   const currentDeals = (await kvs.get(DEALS_STORE_KEY)) || [];
@@ -477,6 +495,7 @@ export async function seedEnterpriseRevenuePortfolio(targetProjectKey = '') {
     segment: 'Enterprise FinTech',
     csmOwner: 'Elena Rostova (Enterprise CS)',
     linkedIssueKeys: [escFinserve1.key, escFinserve2.key],
+    replaceLinkedIssues: true,
   });
 
   await upsertCustomerDealLive({
@@ -489,6 +508,7 @@ export async function seedEnterpriseRevenuePortfolio(targetProjectKey = '') {
     segment: 'Healthcare Enterprise',
     csmOwner: 'Marcus Vance (Strategic CS)',
     linkedIssueKeys: [escMedcore.key],
+    replaceLinkedIssues: true,
   });
 
   await upsertCustomerDealLive({
@@ -501,6 +521,7 @@ export async function seedEnterpriseRevenuePortfolio(targetProjectKey = '') {
     segment: 'Mid-Market / Enterprise',
     csmOwner: 'Elena Rostova (Enterprise CS)',
     linkedIssueKeys: [],
+    replaceLinkedIssues: true,
   });
 
   await upsertCustomerDealLive({
@@ -513,6 +534,7 @@ export async function seedEnterpriseRevenuePortfolio(targetProjectKey = '') {
     segment: 'Commercial',
     csmOwner: 'Liam Chen (Growth CS)',
     linkedIssueKeys: [],
+    replaceLinkedIssues: true,
   });
 
   return {

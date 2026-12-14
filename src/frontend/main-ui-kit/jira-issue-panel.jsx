@@ -3,30 +3,39 @@ import ForgeReconciler, {
   Box,
   Button,
   ButtonGroup,
-  DynamicTable,
   Heading,
   HelperMessage,
   Inline,
   Label,
   Lozenge,
+  ProgressBar,
   SectionMessage,
   Select,
   Spinner,
   Stack,
   Strong,
+  Tag,
+  TagGroup,
   Text,
+  xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+
+const revenueBannerStyle = xcss({
+  backgroundColor: 'color.background.accent.purple.subtlest',
+  padding: 'space.200',
+  borderRadius: '8px',
+});
+
+const dealCardStyle = xcss({
+  backgroundColor: 'color.background.accent.red.subtlest',
+  padding: 'space.150',
+  borderRadius: '8px',
+});
 
 function formatMoney(n = 0) {
   const rounded = Math.round(Number(n) || 0);
   return `$${rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
-}
-
-function tierAppearance(tier) {
-  if (tier === 'CHURN_CRITICAL') return 'removed';
-  if (tier === 'AT_RISK') return 'moved';
-  return 'success';
 }
 
 const DealGraphIssuePanel = () => {
@@ -45,7 +54,7 @@ const DealGraphIssuePanel = () => {
       setImpact(res);
       if (res.availableDeals?.length > 0 && !selectedDeal) {
         setSelectedDeal({
-          label: `${res.availableDeals[0].customerName} (${res.availableDeals[0].arrFormatted} | Renewal ${res.availableDeals[0].renewalDate})`,
+          label: `${res.availableDeals[0].customerName} (${res.availableDeals[0].arrFormatted} • Renews ${res.availableDeals[0].renewalDate})`,
           value: res.availableDeals[0].slug,
         });
       }
@@ -69,9 +78,7 @@ const DealGraphIssuePanel = () => {
         dealSlug: selectedDeal.value,
       });
       setImpact(res);
-      setBanner(
-        `Linked customer deal to ${res.issueKey} and synced updated association to Teamwork Graph.`
-      );
+      setBanner(`Associated Teamwork Graph deal with ${res.issueKey}.`);
     } catch (err) {
       setError(err?.message || 'Failed linking deal to Jira ticket.');
     } finally {
@@ -83,7 +90,7 @@ const DealGraphIssuePanel = () => {
     return (
       <Inline space="space.100" alignBlock="center">
         <Spinner size="medium" />
-        <Text>Querying Teamwork Graph customer orgs & deal ARR impact...</Text>
+        <Text>Traversing Teamwork Graph commercial ARR exposure...</Text>
       </Inline>
     );
   }
@@ -102,111 +109,81 @@ const DealGraphIssuePanel = () => {
   if (!impact) return null;
 
   const dealOptions = (impact.availableDeals || []).map((d) => ({
-    label: `${d.customerName} (${d.arrFormatted} | Renewal ${d.renewalDate})`,
+    label: `${d.customerName} (${d.arrFormatted} • Renews ${d.renewalDate})`,
     value: d.slug,
-  }));
-
-  const dealRows = (impact.impactedDeals || []).map((d) => ({
-    key: d.id,
-    cells: [
-      { key: 'cust', content: <Strong>{d.customerName}</Strong> },
-      { key: 'arr', content: <Lozenge appearance="new" isBold>{d.arrFormatted}</Lozenge> },
-      {
-        key: 'tier',
-        content: (
-          <Lozenge appearance={tierAppearance(d.riskTier)} isBold>
-            {`${d.riskTier} (${d.healthScore}/100)`}
-          </Lozenge>
-        ),
-      },
-      { key: 'days', content: <Text>{`${d.daysToRenewal}d (${d.renewalDate})`}</Text> },
-      { key: 'action', content: <Text>{d.nextBestAction}</Text> },
-    ],
   }));
 
   return (
     <Stack space="space.200">
-      <SectionMessage
-        title={
-          impact.impactedDealCount > 0
-            ? `Commercial ARR Exposed: ${formatMoney(impact.exposedArrUsd)} across ${
-                impact.impactedDealCount
-              } Enterprise Renewal(s)`
-            : 'Zero Customer Renewals Currently Blocked by This Issue'
-        }
-        appearance={impact.impactedDealCount > 0 ? 'warning' : 'confirmation'}
-      >
-        <Stack space="space.075">
-          <Inline space="space.100" alignBlock="center" shouldWrap>
-            <Lozenge
-              appearance={impact.impactedDealCount > 0 ? 'removed' : 'success'}
-              isBold
-            >
-              {`Risk-Weighted Exposure: ${formatMoney(impact.riskWeightedUsd)}`}
-            </Lozenge>
-            <Lozenge appearance="new">
-              {`Graph Surface: ${impact.twgContext?.apiSurface || 'Teamwork Graph'}`}
+      <Box xcss={revenueBannerStyle}>
+        <Stack space="space.100">
+          <Inline spread="space-between" alignBlock="center" shouldWrap>
+            <Lozenge appearance="new" isBold>TEAMWORK GRAPH COMMERCIAL CONTEXT</Lozenge>
+            <Lozenge appearance={impact.impactedDealCount > 0 ? 'removed' : 'success'} isBold>
+              {impact.impactedDealCount > 0
+                ? `${impact.impactedDealCount} RENEWAL(S) BLOCKED`
+                : '0 RENEWALS BLOCKED'}
             </Lozenge>
           </Inline>
+          <Heading size="large">
+            {`${formatMoney(impact.exposedArrUsd)} Contract ARR Exposed`}
+          </Heading>
           <Text>
-            Bridges RevOps & Customer Success deal renewals (`atlassian:deal` & `atlassian:customer-org`) directly onto engineering Jira issues.
+            {`Risk-Weighted Churn Exposure: ${formatMoney(impact.riskWeightedUsd)} • Graph Surface: ${
+              impact.twgContext?.apiSurface || 'Teamwork Graph'
+            }`}
           </Text>
         </Stack>
-      </SectionMessage>
+      </Box>
 
       {banner && (
-        <SectionMessage title="Teamwork Graph Association Updated" appearance="confirmation">
+        <SectionMessage title="Graph Association Synced" appearance="confirmation">
           <Text>{banner}</Text>
         </SectionMessage>
       )}
 
-      {dealRows.length > 0 && (
-        <DynamicTable
-          head={{
-            cells: [
-              { key: 'cust', content: 'Customer Org' },
-              { key: 'arr', content: 'Contract ARR' },
-              { key: 'tier', content: 'Renewal Health' },
-              { key: 'days', content: 'Renewal Countdown' },
-              { key: 'action', content: 'RevOps Recommended Action' },
-            ],
-          }}
-          rows={dealRows}
-        />
-      )}
-
-      {dealOptions.length > 0 ? (
-        <Box>
+      {(impact.impactedDeals || []).map((d) => (
+        <Box key={d.id} xcss={dealCardStyle}>
           <Stack space="space.100">
-            <Heading size="small">Associate Teamwork Graph Customer Deal with This Issue</Heading>
-            <Label labelFor="dealgraph-select">Select Enterprise Account Renewal</Label>
-            <Select
-              inputId="dealgraph-select"
-              options={dealOptions}
-              value={selectedDeal}
-              onChange={(val) => setSelectedDeal(val)}
+            <Inline spread="space-between" alignBlock="center" shouldWrap>
+              <Heading size="small">{`${d.customerName} — ${d.dealName}`}</Heading>
+              <Lozenge appearance="removed" isBold>
+                {`Renews in ${d.daysToRenewal}d (${d.renewalDate})`}
+              </Lozenge>
+            </Inline>
+            <TagGroup>
+              <Tag text={`Contract: ${d.arrFormatted}`} color="purple" />
+              <Tag text={d.slaTier} color="red" />
+              <Tag text={`CSM: ${d.csmOwner}`} color="teal" />
+            </TagGroup>
+            <ProgressBar
+              ariaLabel="Account renewal health"
+              value={Math.min(1, Math.max(0.05, d.healthScore / 100))}
             />
-            <HelperMessage>
-              Updates the `atlassian:deal` association in Teamwork Graph so RevOps, CS, and CFO dashboards reflect this engineering blocker immediately.
-            </HelperMessage>
-            <ButtonGroup>
-              <Button
-                appearance="primary"
-                isDisabled={linking}
-                onClick={handleLinkDeal}
-              >
-                {linking ? 'Syncing Graph...' : 'Link Customer Deal to Issue'}
-              </Button>
-              <Button onClick={loadImpact}>Refresh</Button>
-            </ButtonGroup>
+            <Text><Strong>Executive Save Action:</Strong> {d.nextBestAction}</Text>
           </Stack>
         </Box>
-      ) : (
-        <SectionMessage title="No Customer Deals Seeded Yet" appearance="information">
-          <Text>
-            Open Jira Apps (DealGraph Revenue Radar) and click Seed Enterprise Portfolio to ingest 4 enterprise customer deals ($1.42M ARR) into Teamwork Graph.
-          </Text>
-        </SectionMessage>
+      ))}
+
+      {dealOptions.length > 0 && (
+        <Stack space="space.100">
+          <Label labelFor="dealgraph-select">Link Another Teamwork Graph Renewal to This Ticket</Label>
+          <Select
+            inputId="dealgraph-select"
+            options={dealOptions}
+            value={selectedDeal}
+            onChange={(val) => setSelectedDeal(val)}
+          />
+          <HelperMessage>
+            Updates the `atlassian:deal` association in Teamwork Graph so RevOps and CFO forecasts reflect this ticket immediately.
+          </HelperMessage>
+          <ButtonGroup>
+            <Button appearance="primary" isDisabled={linking} onClick={handleLinkDeal}>
+              {linking ? 'Syncing Graph...' : 'Associate Deal in Teamwork Graph'}
+            </Button>
+            <Button onClick={loadImpact}>Refresh</Button>
+          </ButtonGroup>
+        </Stack>
       )}
     </Stack>
   );
