@@ -24,8 +24,8 @@ Enterprise Customer Success, RevOps, Sales, and Finance teams suffer surprise ch
 | `graph:connector` | `dealgraph-connector` | First-class Teamwork Graph connector ingesting canonical `atlassian:customer-org` and `atlassian:deal` objects (`syncFidelity: upsert`, `supportsIncrementalSync: true`) |
 | `rovo:skill` | `dealgraph-revops-skill` | Native Rovo Skill (`skills/dealgraph-revops-radar/SKILL.md`) allowing RevOps, CS, and Finance leaders to query ARR-at-risk and ingest renewals in Rovo |
 | `action` (×3) | `query-arr-at-risk`, `sync-deal-to-graph`, `get-issue-revenue-impact` | Typed Teamwork Graph business actions |
-| `jira:globalPage` | `dealgraph-revenue-radar` | Executive Renewal & ARR-at-Risk Command Center (`BarChart`, `DonutChart`, `DynamicTable`, Deal Ingestion Form, and **1-Click $1.42M Enterprise Portfolio Seeder**) |
-| `jira:issuePanel` | `dealgraph-issue-impact` | Embeds live Teamwork Graph commercial ARR exposure & 1-click Customer Deal association directly onto every Jira ticket |
+| `jira:globalPage` | `dealgraph-revenue-radar` | **Customer Renewal & Revenue Boardroom**: 4-Tile CFO/RevOps KPI Scorecard, 3-Lane Renewal Urgency Kanban (*Immediate Save <15d*, *30-to-45 Day Review*, *Healthy & Expansion Ready*), **Customer 360° & Live Teamwork Graph Traversal Map** (`ProgressTracker` + inline CRM stage sync), `DonutChart`, Deal Publisher, and **1-Click $1.42M Portfolio Seeder** |
+| `jira:issuePanel` | `dealgraph-issue-impact` | Embeds a purple/rose Commercial ARR Exposure Scorecard & 1-click Teamwork Graph Deal association directly onto every Jira ticket |
 
 ---
 
